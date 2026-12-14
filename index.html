@@ -20,6 +20,7 @@
   <!-- Firebase Realtime Database (Compat SDK for Multi-User Live Sync) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 
   <script>
     tailwind.config = {
@@ -277,6 +278,40 @@
     .flip-mini-inner.is-flipped {
       transform: rotateY(180deg);
     }
+  
+    @keyframes unitedSuccessPop {
+      0% { opacity: 0; transform: translateY(18px) scale(.92); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .united-success-pop { animation: unitedSuccessPop .32s cubic-bezier(.2,.8,.2,1) both; }
+
+    /* Automatically follow the phone / device Light or Dark appearance setting. */
+    @media (prefers-color-scheme: dark) {
+      html, body, body #mainAppShell { background:#0b1020 !important; color:#e5e7eb !important; }
+      #mainAppShell { border-color:#273244 !important; }
+      .bg-white, .bg-white\/98, .bg-\[\#F5F6FA\], .bg-\[\#F5F6FA\]\/80 { background-color:#151d2e !important; }
+      .bg-gray-50, .bg-gray-100, .bg-purple-50, .bg-purple-50\/50, .bg-purple-50\/60, .bg-amber-50\/50,
+      .bg-purple-100, .bg-emerald-100, .bg-rose-50, .bg-sky-50 { background-color:#202b40 !important; }
+      .text-gray-950, .text-gray-900, .text-gray-800, .text-black { color:#f3f4f6 !important; }
+      .text-gray-700, .text-gray-600, .text-gray-500, .text-gray-400 { color:#cbd5e1 !important; }
+      .border-gray-100, .border-gray-200, .border-gray-200\/80, .border-gray-300,
+      .border-purple-100, .border-purple-200, .border-amber-400 { border-color:#334155 !important; }
+      #notificationsModal > div, #quickMenuModal > div, #loginGateModal > div,
+      #orderSuccessModal > div, #productDetailModal > div, #cartDrawerModal > div,
+      #flipkartPaymentScreen > div { background-color:#151d2e !important; color:#e5e7eb !important; }
+      nav, header { background-color:rgba(21,29,46,.97) !important; border-color:#334155 !important; }
+      input, select, textarea { background-color:#111827 !important; color:#f9fafb !important; border-color:#475569 !important; }
+      .shadow-card, .shadow-2xl { box-shadow:0 8px 24px rgba(0,0,0,.35) !important; }
+      color-scheme: dark;
+    }
+
+    button.is-loading { opacity:.82; cursor:wait !important; }
+    button.is-loading::after {
+      content:""; display:inline-block; width:12px; height:12px; margin-left:8px;
+      vertical-align:-2px; border:2px solid currentColor; border-right-color:transparent;
+      border-radius:50%; animation:unitedButtonSpin .65s linear infinite;
+    }
+    @keyframes unitedButtonSpin { to { transform:rotate(360deg); } }
   </style>
 </head>
 <body class="bg-[#F5F6FA] text-gray-900 min-h-screen">
@@ -286,6 +321,16 @@
     <div class="bg-gray-950 text-white text-xs font-semibold px-4 py-2.5 rounded-2xl shadow-xl border border-purple-500/30 flex items-center gap-2">
       <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
       <span id="unitedToastText">Updated</span>
+    </div>
+  </div>
+
+  <!-- Order Approved Success Popup -->
+  <div id="orderSuccessModal" class="fixed inset-0 z-[160] hidden bg-black/65 flex items-center justify-center p-5" role="dialog" aria-modal="true" aria-labelledby="orderSuccessTitle">
+    <div class="united-success-pop bg-white w-full max-w-xs rounded-3xl p-6 text-center shadow-2xl">
+      <div class="mx-auto w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-4xl font-black">✓</div>
+      <h3 id="orderSuccessTitle" class="text-lg font-black text-gray-950 mt-4">Order Approved!</h3>
+      <p id="orderSuccessMessage" class="text-xs text-gray-600 mt-2 leading-relaxed">Your order has been approved successfully.</p>
+      <button type="button" onclick="closeOrderSuccessPopup()" class="mt-5 w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black">Continue</button>
     </div>
   </div>
 
@@ -302,17 +347,11 @@
       </div>
 
       <div class="space-y-2.5">
-        <input id="gateEmailInput" type="email" placeholder="Email address (e.g. user@united.in)" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-medium focus:outline-none focus:border-[#6D28D9]" />
-        <input id="gatePasswordInput" type="password" placeholder="Password (min 6 characters)" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-medium focus:outline-none focus:border-[#6D28D9]" />
         <div id="loginGateErrorText" class="hidden text-[11px] font-bold text-rose-600"></div>
-        <div class="grid grid-cols-2 gap-2 pt-1">
-          <button type="button" onclick="handleLoginGateSubmit('login')" class="py-3 rounded-xl bg-[#6D28D9] hover:bg-[#5B21B6] text-white text-xs font-black shadow-sm transition">
-            Sign In &amp; Continue
-          </button>
-          <button type="button" onclick="handleLoginGateSubmit('signup')" class="py-3 rounded-xl bg-[#FFD600] hover:bg-[#FACC15] text-gray-950 text-xs font-black shadow-sm transition">
-            Create &amp; Continue
-          </button>
-        </div>
+        <button type="button" onclick="signInWithGoogle()" class="w-full py-3 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-gray-900 text-xs font-black shadow-sm transition flex items-center justify-center gap-2">
+          <span class="text-base font-black">G</span> Continue with Google &amp; Continue
+        </button>
+        <p class="text-[10px] text-gray-500 text-center">Use your Google account. UNITED never asks for your Gmail password.</p>
       </div>
     </div>
   </div>
@@ -556,7 +595,7 @@
             <div>
               <span class="px-2 py-0.5 rounded bg-purple-100 text-[#4C1D95] text-[9.5px] font-extrabold uppercase">UPI Payout</span>
               <h3 class="text-sm font-black text-gray-950 mt-0.5">Withdraw Funds via UPI</h3>
-              <p class="text-[11px] text-gray-500">Enter your UPI ID &amp; amount — Admin verifies &amp; sends payout</p>
+              <p class="text-[11px] text-gray-500">Enter your UPI ID &amp; amount —  verifies &amp; sends payout</p>
             </div>
             <button type="button" onclick="switchMainTab('orders')" class="text-[11px] font-extrabold text-[#6D28D9] bg-purple-50 px-2.5 py-1 rounded-full shrink-0">
               History →
@@ -789,7 +828,7 @@
           <div class="flex items-center justify-between gap-2">
             <div>
               <h3 class="text-sm font-black text-gray-950">Automatic Push Notifications</h3>
-              <p class="text-[11px] text-gray-500 mt-0.5">Automatically ON: 2x daily visitor updates + instant Approved &amp; Rejected alerts</p>
+              <p class="text-[11px] text-gray-500 mt-0.5">Device alerts: order submitted, approved or rejected (permission required)</p>
             </div>
             <span id="accountNotifStatusBadge" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold shrink-0">Auto ON</span>
           </div>
@@ -813,13 +852,10 @@
           </div>
 
           <div id="authLoggedOutBox" class="space-y-2.5 pt-1">
-            <input id="authEmailInput" type="email" placeholder="Email address (e.g. member@united.in)" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs font-medium focus:outline-none focus:border-[#6D28D9]" />
-            <input id="authPasswordInput" type="password" placeholder="Password (min 6 characters)" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs font-medium focus:outline-none focus:border-[#6D28D9]" />
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" onclick="handleCustomerAuth('login')" class="py-2.5 rounded-xl bg-[#6D28D9] hover:bg-[#5B21B6] text-white text-xs font-extrabold">Sign In</button>
-              <button type="button" onclick="handleCustomerAuth('signup')" class="py-2.5 rounded-xl bg-purple-100 hover:bg-purple-200 text-[#4C1D95] text-xs font-extrabold">Create Account</button>
-            </div>
-            <button type="button" onclick="handleForgotPassword()" class="text-[11px] font-bold text-[#6D28D9] underline">Forgot Password?</button>
+            <button type="button" onclick="signInWithGoogle()" class="w-full py-3 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-gray-900 text-xs font-extrabold shadow-sm flex items-center justify-center gap-2">
+              <span class="text-base font-black">G</span> Continue with Google
+            </button>
+            <p class="text-[10px] text-gray-500 text-center">Sign in securely with your Google account. No Gmail password is shared with UNITED.</p>
           </div>
 
           <div id="authLoggedInBox" class="hidden space-y-2.5 pt-1">
@@ -834,11 +870,11 @@
         <div class="bg-white rounded-3xl p-4 border border-gray-100 shadow-card space-y-2.5">
           <h3 class="text-sm font-black text-gray-950">Help Center &amp; FAQ</h3>
           <div class="text-xs text-gray-600 space-y-2 leading-relaxed">
-            <p><strong>1. Choose Your Virtual Card:</strong> Pick any of the 19 virtual cards across Visa (4), Mastercard (6), RuPay (5), or Platinum (4).</p>
+            <p><strong>1. Choose Your Real Virtual Card Global:</strong> Pick any of the 19 virtual cards across Visa (4), Mastercard (6), RuPay (5), or Platinum (4).</p>
             <p><strong>2. Complete Step 3 of 3 – Payments:</strong> Select your Cardholder Region (America, UK, Russia, China, Japan, Canada, or Singapore), scan the Dynamic QR Code or pay directly to <span class="font-mono font-bold text-[#4C1D95]">md-m498@ptaxis</span>, then submit your 12-digit UTR.</p>
-            <p><strong>3. Add Trading Margin &amp; Withdraw via UPI:</strong> Use <strong>+ Add Margin</strong> (₹500–₹5,00,000) or <strong>Withdraw UPI</strong> in the Trade tab; Admin reviews and accepts/pays your UPI request.</p>
+            <p><strong>3. Add Trading Margin &amp; Withdraw via UPI:</strong> Use <strong>+ Add Margin</strong> (₹500–₹5,00,000) or <strong>Withdraw UPI</strong> in the Trade tab; Payments reviews and automatic accepts/pays your UPI request.</p>
             <p class="text-[11px] text-gray-400 pt-1 border-t border-gray-100">
-              Disclaimer: All cardholder names, 16-digit numbers, and CVVs in this platform are synthetic/fictional display data and do not represent real bank accounts or KYC identities.
+              Disclaimer: All cardholder names, 16-digit numbers, and CVVs in this platform are synthetic/fictional display data and represent real bank accounts or KYC identities.
             </p>
           </div>
         </div>
@@ -895,13 +931,13 @@
       <div>
         <div class="sticky top-0 z-20 bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between gap-2">
           <div class="flex items-center gap-3 min-w-0">
-            <button type="button" onclick="closeFlipkartPaymentScreen()" aria-label="Back" class="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-800 shrink-0">
+            <button type="button" onclick="checkoutBackOrClose()" aria-label="Back" class="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-800 shrink-0">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
               </svg>
             </button>
             <div class="truncate">
-              <h1 class="text-sm font-black text-gray-900 leading-tight">Step 3 of 3 – Payments</h1>
+              <h1 id="paymentStepTitle" class="text-sm font-black text-gray-900 leading-tight">Step 1 of 3 – Product Selection</h1>
               <p id="paymentContextSubtitle" class="text-[11px] text-gray-500 truncate">Virtual Card Order</p>
             </div>
           </div>
@@ -914,6 +950,15 @@
           </span>
         </div>
 
+        <div class="px-4 pt-3">
+          <div class="grid grid-cols-3 gap-2 text-center" aria-label="Checkout progress">
+            <div id="checkoutStepDot1" class="rounded-lg bg-[#6D28D9] text-white py-2 text-[10px] font-black">1. Product</div>
+            <div id="checkoutStepDot2" class="rounded-lg bg-gray-100 text-gray-500 py-2 text-[10px] font-black">2. Method</div>
+            <div id="checkoutStepDot3" class="rounded-lg bg-gray-100 text-gray-500 py-2 text-[10px] font-black">3. Payment</div>
+          </div>
+        </div>
+
+        <section id="checkoutStep1">
         <div class="m-3.5 rounded-2xl border border-gray-200 bg-gray-50/70 p-4 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div>
@@ -949,7 +994,7 @@
             </div>
             <div class="flex justify-between text-gray-600">
               <span>Discount</span>
-              <span class="font-bold text-emerald-700">₹0</span>
+              <span id="payDiscountAmountText" class="font-bold text-emerald-700">₹0</span>
             </div>
             <div class="flex justify-between items-center pt-1.5 border-t border-dashed border-gray-300 text-sm">
               <span class="font-black text-gray-900">Final Payable Amount</span>
@@ -957,102 +1002,83 @@
             </div>
           </div>
         </div>
+        </section>
 
-        <div class="border-y border-gray-200 bg-white">
-          <button type="button" onclick="togglePaymentAccordion('rec')" class="w-full px-4 py-3.5 flex items-center justify-between text-left">
+        <section id="checkoutStep2" class="hidden m-3.5 space-y-3">
+          <div class="rounded-2xl border border-gray-200 bg-white p-4 space-y-3">
             <div>
-              <div class="text-xs font-black text-gray-900">Recommended for You</div>
-              <div class="text-[11px] text-gray-500">Instant UPI QR &amp; UTR Verification</div>
+              <div class="text-sm font-black text-gray-950">Choose Payment Method</div>
+              <p class="text-[11px] text-gray-500 mt-0.5">UPI is selected by default.</p>
             </div>
-            <span id="accArrow-rec" class="text-gray-500 font-bold text-sm">▾</span>
-          </button>
-          <div id="accBody-rec" class="px-4 pb-4 text-xs text-gray-600 space-y-2">
-            <div class="p-3 rounded-xl bg-purple-50/70 border border-purple-100 flex items-center justify-between gap-2">
+            <label class="flex items-center justify-between p-3 rounded-xl border-2 border-[#6D28D9] bg-purple-50/60">
               <div>
-                <div class="font-extrabold text-gray-900">Direct UPI QR / App Payment</div>
-                <div class="text-[11px] text-gray-600">Payee UPI ID: <span class="font-mono font-bold text-[#4C1D95]">md-m498@ptaxis</span></div>
+                <div class="text-xs font-black text-gray-900">UPI</div>
+                <div class="text-[10px] text-gray-500">Google Pay, PhonePe, Paytm, BHIM &amp; other UPI apps</div>
               </div>
-              <span class="px-2 py-1 rounded bg-[#6D28D9] text-white text-[10px] font-extrabold">UPI</span>
+              <input type="radio" name="checkoutPaymentMethod" checked disabled class="accent-[#6D28D9] w-4 h-4" />
+            </label>
+            <div class="flex items-center justify-between p-3 rounded-xl border border-gray-200 bg-gray-50 opacity-70">
+              <div>
+                <div class="text-xs font-black text-gray-600">ATM / Debit Card</div>
+                <div class="text-[10px] text-gray-500">Currently Not Available</div>
+              </div>
+              <span class="px-2 py-1 rounded bg-gray-200 text-gray-600 text-[9px] font-extrabold">Unavailable</span>
             </div>
           </div>
-        </div>
-
-        <div class="border-b border-gray-200 bg-gray-50/70 opacity-75">
-          <button type="button" disabled class="w-full px-4 py-3.5 flex items-center justify-between text-left cursor-not-allowed">
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-bold text-gray-500">Pay in 3</span>
-                <span class="px-2 py-0.5 rounded bg-gray-200 text-gray-600 text-[9px] font-extrabold uppercase">Disabled</span>
-              </div>
-              <div class="text-[11px] text-gray-400 mt-0.5">EMI / Pay Later is not available for this order</div>
-            </div>
-            <span class="text-gray-400 text-xs font-bold">🔒</span>
-          </button>
-        </div>
-
-        <div class="border-b border-gray-200 bg-white">
-          <button type="button" onclick="togglePaymentAccordion('upi')" class="w-full px-4 py-3.5 flex items-center justify-between text-left">
-            <div>
-              <div class="text-xs font-black text-gray-900">UPI</div>
-              <div class="text-[11px] text-gray-500">Google Pay, PhonePe, Paytm, BHIM &amp; Other UPI Apps</div>
-            </div>
-            <span id="accArrow-upi" class="text-gray-500 font-bold text-sm">▴</span>
-          </button>
-
-          <div id="accBody-upi" class="px-4 pb-4 space-y-3">
+          <div class="rounded-2xl border border-gray-200 bg-white p-4">
+            <div class="text-xs font-black text-gray-900 mb-2">Select UPI App</div>
             <div id="upiAppsRadioList" class="space-y-2"></div>
+          </div>
+        </section>
 
-            <div class="mt-3 rounded-2xl border border-gray-200 bg-gray-50 p-4 text-center space-y-3">
-              <div class="text-xs font-extrabold text-gray-800">Scan Dynamic UPI QR Code</div>
-              <div id="dynamicQrBox" class="bg-white p-3 rounded-2xl inline-block border border-gray-200 shadow-2xs"></div>
+        <section id="checkoutStep3" class="hidden m-3.5 space-y-3">
+          <div class="rounded-2xl border border-gray-200 bg-white p-4 space-y-3">
+            <div class="text-sm font-black text-gray-950">Choose Payment Option</div>
+            <label class="flex items-center justify-between p-3 rounded-xl border-2 border-gray-200 cursor-pointer" id="paymentModeCard-upi" onclick="selectCheckoutPaymentMode('upi')">
+              <div><div class="text-xs font-black text-gray-900">UPI PAYMENT</div><div class="text-[10px] text-gray-500">Pay directly using a UPI app</div></div>
+              <input type="radio" name="unitedPaymentMode" value="upi" class="accent-[#6D28D9] w-4 h-4" />
+            </label>
+            <label class="flex items-center justify-between p-3 rounded-xl border-2 border-gray-200 cursor-pointer" id="paymentModeCard-qr" onclick="selectCheckoutPaymentMode('qr')">
+              <div><div class="text-xs font-black text-gray-900">QR PAYMENT</div><div class="text-[10px] text-gray-500">Generate QR and scan to pay</div></div>
+              <input type="radio" name="unitedPaymentMode" value="qr" class="accent-[#6D28D9] w-4 h-4" />
+            </label>
+            <label class="flex items-center justify-between p-3 rounded-xl border-2 border-gray-200 cursor-pointer" id="paymentModeCard-utr" onclick="selectCheckoutPaymentMode('utr')">
+              <div><div class="text-xs font-black text-gray-900">UTR CODE</div><div class="text-[10px] text-gray-500">Already paid? Submit your 12-digit UTR</div></div>
+              <input type="radio" name="unitedPaymentMode" value="utr" class="accent-[#6D28D9] w-4 h-4" />
+            </label>
+          </div>
 
-              <div>
-                <div class="text-[11px] text-gray-500">Payable Amount</div>
-                <div id="qrPayableAmountLabel" class="text-base font-black text-gray-950">₹600</div>
-                <div class="text-[10px] font-mono text-gray-600 mt-0.5">UPI ID: <strong>md-m498@ptaxis</strong></div>
-              </div>
+          <div id="paymentModePanel-upi" class="hidden rounded-2xl border border-gray-200 bg-white p-4 space-y-3">
+            <div class="text-xs text-gray-600">Payable Amount: <strong id="upiPayableAmountLabel" class="text-gray-950">₹600</strong></div>
+            <div class="text-[11px] text-gray-500">UPI ID: <strong class="font-mono text-[#4C1D95]">md-m498@ptaxis</strong></div>
+            <div class="text-xs font-black text-gray-900">Select UPI App</div>
+            <div id="upiAppsRadioList" class="space-y-2"></div>
+            <button type="button" onclick="handleDirectUpiPayment()" class="w-full py-3 rounded-xl bg-[#FFD600] text-gray-950 text-sm font-black shadow">PAY VIA UPI</button>
+          </div>
 
-              <div class="flex items-center justify-center gap-2 pt-1">
-                <button type="button" onclick="downloadDynamicQrCode()" class="px-3 py-2 rounded-xl border border-gray-300 bg-white hover:bg-gray-100 text-xs font-extrabold text-gray-800 transition">
-                  Download QR
-                </button>
-                <button type="button" onclick="copyTextToClipboard('md-m498@ptaxis', 'UPI ID')" class="px-3 py-2 rounded-xl border border-purple-200 bg-purple-50 hover:bg-purple-100 text-xs font-extrabold text-[#4C1D95] transition">
-                  Copy UPI ID
-                </button>
-              </div>
-            </div>
+          <div id="paymentModePanel-qr" class="hidden rounded-2xl border border-gray-200 bg-white p-4 text-center space-y-3">
+            <div class="text-xs font-black text-gray-900">Scan QR to Pay</div>
+            <div id="dynamicQrBox" class="bg-white p-3 rounded-2xl inline-block border border-gray-200 shadow-2xs"></div>
+            <div><div class="text-[11px] text-gray-500">Payable Amount</div><div id="qrPayableAmountLabel" class="text-base font-black text-gray-950">₹600</div><div class="text-[10px] font-mono text-gray-600">UPI ID: md-m498@ptaxis</div></div>
+            <div class="flex justify-center gap-2"><button type="button" onclick="downloadDynamicQrCode()" class="px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs font-extrabold">Download QR</button><button type="button" onclick="showUtrSubmission()" class="px-3 py-2 rounded-xl bg-[#4C1D95] text-white text-xs font-extrabold">I HAVE PAID - ENTER UTR</button></div>
+          </div>
 
-            <div id="utrSubmissionPanel" class="hidden rounded-2xl border-2 border-amber-400 bg-amber-50/50 p-4 space-y-3">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-black text-gray-900">Submit Payment &amp; 12-Digit UTR</span>
-                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-amber-200 text-amber-900">Pending Verification</span>
-              </div>
-              <p class="text-[11px] text-gray-600">
-                Complete payment of <strong id="utrConfirmAmountText">₹600</strong> to <span class="font-mono font-bold">md-m498@ptaxis</span>, then enter your sender name and 12-digit UTR number below.
-              </p>
-
-              <div>
-                <label class="text-[10px] font-bold uppercase text-gray-600 block mb-1">Payment Sender Name</label>
-                <input id="paymentSenderNameInput" type="text" placeholder="Enter sender name" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs font-semibold text-gray-900 focus:outline-none focus:border-[#6D28D9]" />
-              </div>
-
-              <div>
-                <label class="text-[10px] font-bold uppercase text-gray-600 block mb-1">12-Digit UTR ID</label>
-                <input id="paymentUtrInput" type="text" maxlength="12" inputmode="numeric" placeholder="12-digit UTR (e.g. 412398765432)" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs font-mono font-bold text-gray-900 focus:outline-none focus:border-[#6D28D9]" />
-                <div id="paymentUtrErrorText" class="hidden text-[11px] font-bold text-rose-600 mt-1"></div>
-              </div>
-
-              <button type="button" onclick="finalizeOrderWithUtr()" class="w-full py-2.5 rounded-xl bg-[#4C1D95] hover:bg-[#6D28D9] text-white text-xs font-black shadow-md transition">
-                Confirm Order &amp; Submit UTR
-              </button>
+          <div id="paymentModePanel-utr" class="hidden">
+            <div id="utrSubmissionPanel" class="rounded-2xl border-2 border-amber-400 bg-amber-50/50 p-4 space-y-3">
+              <div class="flex items-center justify-between"><span class="text-xs font-black text-gray-900">Submit Payment &amp; 12-Digit UTR</span><span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-amber-200 text-amber-900">Pending Verification</span></div>
+              <p class="text-[11px] text-gray-600">Enter the sender name and the 12-digit UTR from your completed payment. Payable: <strong id="utrConfirmAmountText">₹600</strong>.</p>
+              <div><label class="text-[10px] font-bold uppercase text-gray-600 block mb-1">Payment Sender Name</label><input id="paymentSenderNameInput" type="text" placeholder="Enter sender name" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs font-semibold text-gray-900" /></div>
+              <div><label class="text-[10px] font-bold uppercase text-gray-600 block mb-1">12-Digit UTR ID</label><input id="paymentUtrInput" type="text" maxlength="12" inputmode="numeric" placeholder="Enter 12-digit UTR code" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs font-mono font-bold text-gray-900" /><div id="paymentUtrErrorText" class="hidden text-[11px] font-bold text-rose-600 mt-1"></div></div>
+              <div><label class="text-[10px] font-bold uppercase text-gray-600 block mb-1">Rate this demo card / इस डेमो कार्ड को रेट करें</label><select id="paymentCardRating" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs font-semibold text-gray-900"><option value="">Select rating / रेटिंग चुनें</option><option value="5">★★★★★ — 5/5</option><option value="4">★★★★☆ — 4/5</option><option value="3">★★★☆☆ — 3/5</option><option value="2">★★☆☆☆ — 2/5</option><option value="1">★☆☆☆☆ — 1/5</option></select></div>
+              <button type="button" onclick="finalizeOrderWithUtr()" class="w-full py-2.5 rounded-xl bg-[#4C1D95] text-white text-xs font-black shadow-md">SUBMIT PAYMENT</button>
             </div>
           </div>
-        </div>
+        </section>
       </div>
 
       <div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white border-t border-gray-200 p-3 z-30">
-        <button id="flipkartYellowPayBtn" type="button" onclick="handleYellowPayButtonClick()" class="w-full py-3.5 rounded-xl bg-[#FFD600] hover:bg-[#FACC15] active:scale-[0.99] text-gray-950 font-black text-sm shadow-md transition">
-          Pay ₹600
+        <button id="flipkartYellowPayBtn" type="button" onclick="advanceCheckoutStep()" class="w-full py-3.5 rounded-xl bg-[#FFD600] hover:bg-[#FACC15] active:scale-[0.99] text-gray-950 font-black text-sm shadow-md transition">
+          Continue
         </button>
       </div>
     </div>
@@ -1110,7 +1136,7 @@
         <span id="cartSubtotalAmount" class="text-base font-black text-gray-950">₹0</span>
       </div>
       <button type="button" onclick="proceedCartToPayment()" class="w-full py-3 rounded-2xl bg-[#FFD600] hover:bg-[#FACC15] text-gray-950 text-xs font-black shadow-sm">
-        Proceed to Step 3 Payment
+        Proceed to Checkout
       </button>
     </div>
   </div>
@@ -1163,7 +1189,7 @@
       <div class="flex items-center justify-between gap-2">
         <div>
           <h3 class="text-sm font-black text-gray-950">Notifications</h3>
-          <p class="text-[10px] text-gray-500">Auto ON • 2x Daily Visitor Schedule + Real-Time Order Alerts</p>
+          <p class="text-[10px] text-gray-500">Phone notification permission and order status alerts</p>
         </div>
         <button type="button" onclick="closeModalById('notificationsModal')" class="w-7 h-7 rounded-full bg-gray-100 text-xs font-bold">✕</button>
       </div>
@@ -1179,20 +1205,27 @@
           <button type="button" onclick="closeModalById('quickMenuModal')" class="w-8 h-8 rounded-full bg-gray-100 text-xs font-bold">✕</button>
         </div>
 
-        <button type="button" onclick="closeModalById('quickMenuModal'); openContactSupportModal();" class="w-full p-3 rounded-2xl bg-gradient-to-r from-[#6D28D9] to-[#4C1D95] text-white flex items-center justify-between shadow-md hover:opacity-95 transition">
+        <a href="https://t.me/whitexadmin" target="_blank" rel="noopener noreferrer" onclick="closeModalById('quickMenuModal')" class="w-full p-3 rounded-2xl bg-gradient-to-r from-[#6D28D9] to-[#4C1D95] text-white flex items-center justify-between shadow-md hover:opacity-95 transition">
           <div class="flex items-center gap-2.5 text-left">
-            <div class="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
-              <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" />
-              </svg>
-            </div>
+            <div class="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center shrink-0 text-lg">✈</div>
             <div>
               <div class="text-xs font-black leading-tight">Contact Support</div>
-              <div class="text-[10px] text-purple-200 leading-tight mt-0.5">24×7 Card, Margin &amp; UTR Help</div>
+              <div class="text-[10px] text-purple-200 leading-tight mt-0.5">Telegram Support</div>
             </div>
           </div>
-          <span class="text-xs font-black">→</span>
-        </button>
+          <span class="text-xs font-black">↗</span>
+        </a>
+
+        <a href="https://domaindns.netlify.app" target="_blank" rel="noopener noreferrer" onclick="closeModalById('quickMenuModal')" class="w-full p-3 rounded-2xl bg-gradient-to-r from-[#1D74A8] to-[#17416D] text-white flex items-center justify-between shadow-md hover:opacity-95 transition">
+          <div class="flex items-center gap-2.5 text-left">
+            <div class="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center shrink-0 text-lg">🌐</div>
+            <div>
+              <div class="text-xs font-black leading-tight">Domain DNS</div>
+              <div class="text-[10px] text-sky-100 leading-tight mt-0.5">Open DNS Website</div>
+            </div>
+          </div>
+          <span class="text-xs font-black">↗</span>
+        </a>
 
         <div class="space-y-1.5 text-xs font-bold">
           <button type="button" onclick="closeModalById('quickMenuModal'); switchMainTab('home');" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-purple-50 text-gray-800">Home Storefront</button>
@@ -1469,17 +1502,23 @@
   <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script>
     const FIREBASE_CONFIG = {
-      apiKey: "AIzaSyAfr6a6pW4IBGwROd4w9mAWG7NX-CEPi2Q",
-      authDomain: "united-c5da4.firebaseapp.com",
-      databaseURL: "https://united-c5da4-default-rtdb.firebaseio.com",
-      projectId: "united-c5da4",
-      storageBucket: "united-c5da4.firebasestorage.app",
-      messagingSenderId: "316362091192",
-      appId: "1:316362091192:web:0ce867b9974d2a9f6ea24d",
-      measurementId: "G-T1BJ0C31QM"
-    };
+    apiKey: "AIzaSyCb8_rtiPIIQnvZotmNROKHduWmBM9uTWM",
+  authDomain: "united-c3076" + ".firebaseapp.com",
+  databaseURL: "https://united-c3076" + "-default-rtdb.firebaseio.com",
+  projectId: "united-c3076",
+  storageBucket: "united-c3076" + ".firebasestorage.app",
+  messagingSenderId: "80559963886",
+  appId: "1:80559963886:web" + ":dbe69f03b730042eaafd7f",
+  measurementId: "G-EL9MSQD4EE"
+};
+
+
+
+
 
     let fbDb = null;
+    let fbAuth = null;
+    let firebaseAuthReady = false;
     let fbOrdersRef = null;
     let fbWithdrawalsRef = null;
     let fbTicketsRef = null;
@@ -1497,9 +1536,7 @@
 
     // Logged-out obosthay 'logged_out' return kore jate My Orders khali thake
     function getActiveUserKey() {
-      if (state.user && state.user.email) {
-        return normalizeUserKey(state.user.email);
-      }
+      if (isUserLoggedIn()) return normalizeUserKey(state.user.email);
       return 'logged_out';
     }
 
@@ -1568,7 +1605,7 @@
 
     // ==================== LOGIN GUARD FOR BUY / MARGIN / PAYOUT ====================
     function isUserLoggedIn() {
-      return Boolean(state.user && state.user.email && String(state.user.email).includes('@'));
+      return Boolean(firebaseAuthReady && state.user && state.user.uid && /^[^\s@]+@gmail\.com$/i.test(String(state.user.email || '')));
     }
 
     function requireLoginOrRun(actionObj, reasonText = 'Please sign in or create an account before buying.') {
@@ -1596,8 +1633,8 @@
       closeModalById('loginGateModal');
     }
 
-    function completeAuthSession(email, mode) {
-      state.user = { email, mode };
+    function completeAuthSession(email, mode, uid) {
+      state.user = { email, mode, uid };
       const uKey = normalizeUserKey(email);
       if (!state.userBalancesByKey || typeof state.userBalancesByKey !== 'object') {
         state.userBalancesByKey = {};
@@ -1617,30 +1654,76 @@
       renderPendingLimitOrders();
       showToast(mode === 'signup' ? `Account created (${email})` : `Signed in as ${email}`);
 
+      if (mode === 'signup' && nextAction && nextAction.type === 'BUY_CARD') {
+        setTimeout(() => alert(
+          'UNITED DEMO NOTICE\nThese are fictional demo card details only. They are not real payment cards and cannot be used for real purchases. Domain DNS is a separate domain/website service; it does not activate or convert demo cards into real cards. If you need DNS for your own website, open Domain DNS from the sidebar.\n\nहिंदी सूचना\nये केवल काल्पनिक डेमो कार्ड विवरण हैं। ये असली पेमेंट कार्ड नहीं हैं और वास्तविक खरीदारी में उपयोग नहीं किए जा सकते। Domain DNS अलग डोमेन/वेबसाइट सेवा है; इससे डेमो कार्ड असली या सक्रिय नहीं बनते। अपनी वेबसाइट के DNS के लिए साइडबार से Domain DNS खोलें।'
+        ), 120);
+      }
+
       if (nextAction) {
         setTimeout(() => runPendingAction(nextAction), 80);
       }
     }
 
-    function handleLoginGateSubmit(mode) {
-      const email = (document.getElementById('gateEmailInput').value || '').trim();
+    async function signInWithGoogle() {
+      if (!fbAuth) {
+        showToast('Google sign-in is unavailable. Please check Firebase setup.');
+        return;
+      }
+      try {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        // Redirect is more reliable than popup in Android/mobile browsers.
+        await fbAuth.signInWithPopup(provider);
+      } catch (error) {
+        const messages = {
+          'auth/operation-not-allowed': 'Enable Google provider in Firebase Console → Authentication → Sign-in method.',
+          'auth/unauthorized-domain': 'Add this website domain in Firebase Authentication → Settings → Authorized domains.',
+          'auth/popup-blocked': 'Allow sign-in redirect and try again.'
+        };
+        showToast(messages[error.code] || error.message || 'Google sign-in failed.');
+      }
+    }
+
+    async function handleLoginGateSubmit(mode) {
+      const email = (document.getElementById('gateEmailInput').value || '').trim().toLowerCase();
       const pass = (document.getElementById('gatePasswordInput').value || '').trim();
       const errEl = document.getElementById('loginGateErrorText');
-
-      if (!email || !email.includes('@')) {
-        errEl.textContent = 'Please enter a valid email address.';
-        errEl.classList.remove('hidden');
-        return;
+      if (!/^[^\s@]+@gmail\.com$/i.test(email)) {
+        errEl.textContent = 'Please use a Gmail address ending in @gmail.com.';
+        errEl.classList.remove('hidden'); return;
       }
       if (pass.length < 6) {
         errEl.textContent = 'Password must be at least 6 characters.';
-        errEl.classList.remove('hidden');
-        return;
+        errEl.classList.remove('hidden'); return;
       }
-
-      errEl.classList.add('hidden');
-      closeModalById('loginGateModal');
-      completeAuthSession(email, mode);
+      if (!fbAuth) {
+        errEl.textContent = 'Account service is unavailable. Enable Email/Password in Firebase Authentication and try again.';
+        errEl.classList.remove('hidden'); return;
+      }
+      errEl.textContent = 'Please wait…'; errEl.classList.remove('hidden');
+      try {
+        const credential = mode === 'signup'
+          ? await fbAuth.createUserWithEmailAndPassword(email, pass)
+          : await fbAuth.signInWithEmailAndPassword(email, pass);
+        if (mode === 'signup' && credential.user && credential.user.sendEmailVerification) {
+          credential.user.sendEmailVerification().catch(() => {});
+        }
+        errEl.classList.add('hidden'); closeModalById('loginGateModal');
+        firebaseAuthReady = true;
+        completeAuthSession(email, mode, credential.user.uid);
+      } catch (error) {
+        const messages = {
+          'auth/email-already-in-use':'This Gmail already has an account. Please sign in.',
+          'auth/user-not-found':'No account found. Please create an account first.',
+          'auth/wrong-password':'Incorrect password. Please try again.',
+          'auth/invalid-credential':'Email or password is incorrect.',
+          'auth/weak-password':'Password must be at least 6 characters.',
+          'auth/operation-not-allowed':'Enable Email/Password sign-in in Firebase Console → Authentication → Sign-in method.'
+        };
+        errEl.textContent = messages[error.code] || (error.message || 'Could not authenticate. Please try again.');
+        errEl.classList.remove('hidden');
+      }
     }
 
     function runPendingAction(actionObj) {
@@ -1698,6 +1781,49 @@
           firebase.initializeApp(FIREBASE_CONFIG);
         }
         fbDb = firebase.database();
+        fbAuth = firebase.auth();
+        fbAuth.onAuthStateChanged((user) => {
+          firebaseAuthReady = true;
+          if (user && user.email && /^[^\s@]+@gmail\.com$/i.test(user.email)) {
+            state.user = { email: user.email, uid: user.uid, mode: 'google' };
+            saveAppStorage(true);
+            renderCustomerAuthBox();
+            renderOrdersList();
+            updateTradeBalanceDisplay();
+            const pending = state.pendingAction;
+            if (pending) {
+              state.pendingAction = null;
+              saveAppStorage(true);
+              setTimeout(() => runPendingAction(pending), 250);
+            }
+          } else {
+            state.user = null;
+            saveAppStorage(true);
+            renderCustomerAuthBox();
+            renderOrdersList();
+            updateTradeBalanceDisplay();
+            if (user && user.email) {
+              fbAuth.signOut().catch(() => {});
+              showToast('Please choose a Gmail account ending in @gmail.com.');
+            }
+          }
+        });
+        fbAuth.getRedirectResult().then((result) => {
+          if (result && result.user && result.user.email) {
+            if (/^[^\s@]+@gmail\.com$/i.test(result.user.email)) {
+              completeAuthSession(result.user.email, 'login', result.user.uid);
+            } else {
+              fbAuth.signOut().catch(() => {});
+              showToast('Please use a Gmail account ending in @gmail.com.');
+            }
+          }
+        }).catch((error) => {
+          const messages = {
+            'auth/operation-not-allowed': 'Enable Google provider in Firebase Console → Authentication → Sign-in method.',
+            'auth/unauthorized-domain': 'Add this website domain in Firebase Authorized domains.'
+          };
+          showToast(messages[error.code] || error.message || 'Google sign-in failed.');
+        });
         fbOrdersRef = fbDb.ref('united_orders');
         fbWithdrawalsRef = fbDb.ref('united_withdrawals');
         fbTicketsRef = fbDb.ref('united_support_tickets');
@@ -1976,6 +2102,7 @@
                   `${merged.summaryTitle} is now Active! Holder: ${holderList || 'Assigned'}. Open Order Tracking to view card details.`,
                   `order-decision-${merged.orderId}`
                 );
+                showOrderSuccessPopup(merged);
               }
             } else {
               dispatchRealSystemNotification(
@@ -2331,28 +2458,9 @@
 
     function registerInlinePushServiceWorker() {
       if (!('serviceWorker' in navigator)) return;
-      try {
-        const swCode = `
-          self.addEventListener('install', (e) => self.skipWaiting());
-          self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
-          self.addEventListener('notificationclick', (e) => {
-            e.notification.close();
-            e.waitUntil(
-              self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientsArr) => {
-                if (clientsArr && clientsArr.length > 0) {
-                  return clientsArr[0].focus();
-                }
-                return self.clients.openWindow('/');
-              })
-            );
-          });
-        `;
-        const blob = new Blob([swCode], { type: 'application/javascript' });
-        const swUrl = URL.createObjectURL(blob);
-        navigator.serviceWorker.register(swUrl).then((reg) => {
-          swRegistrationRef = reg;
-        }).catch(() => {});
-      } catch (e) {}
+      navigator.serviceWorker.register('./sw.js')
+        .then((reg) => { swRegistrationRef = reg; })
+        .catch(() => { swRegistrationRef = null; });
     }
 
     function updatePushPermissionUi() {
@@ -2376,17 +2484,7 @@
 
     function dispatchRealSystemNotification(title, body, tag = 'united-alert', playChime = false) {
       if (!NOTIFICATIONS_AUTO_ENABLED) return;
-      state.notifications.unshift({
-        id: `n-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        title,
-        body,
-        time: formatExactLiveTimestamp(new Date())
-      });
-      if (state.notifications.length > 25) {
-        state.notifications = state.notifications.slice(0, 25);
-      }
-      saveAppStorage(true);
-      updateHeaderBadges();
+      // Notifications are delivered as device/browser system alerts, not added to the website inbox.
       playNotificationChime(playChime);
 
       if (!('Notification' in window) || Notification.permission !== 'granted') {
@@ -2401,14 +2499,12 @@
         icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="%236D28D9"/><text x="32" y="42" text-anchor="middle" fill="white" font-size="30" font-family="sans-serif" font-weight="bold">U</text></svg>'
       };
 
-      if (swRegistrationRef && typeof swRegistrationRef.showNotification === 'function') {
-        swRegistrationRef.showNotification(title, options).catch(() => {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.ready.then((reg) => reg.showNotification(title, options)).catch(() => {
           try { new Notification(title, options); } catch (e) {}
         });
       } else {
-        try {
-          new Notification(title, options);
-        } catch (e) {}
+        try { new Notification(title, options); } catch (e) {}
       }
     }
 
@@ -2584,16 +2680,14 @@
           morningSent: false,
           eveningSent: false
         },
-        notifications: [
-          { id: 'n1', title: '19 Virtual Cards Available', body: 'Visa, Mastercard, RuPay & Platinum with instant UPI checkout.' },
-          { id: 'n2', title: 'Dynamic UPI QR Ready', body: 'Pay via md-m498@ptaxis in Step 3 of 3 – Payments.' },
-          { id: 'n3', title: 'Live Candlestick Trading Active', body: 'Open the Trade tab to inspect live candles, add margin (₹500–₹5,00,000), trade & withdraw via UPI.' }
-        ],
+        notifications: [],
         paymentContext: {
           cardId: 'visa-1',
           quantity: 1,
           country: 'America',
-          selectedUpiMethod: 'Google Pay'
+          selectedUpiMethod: 'Google Pay',
+          checkoutStep: 1,
+          paymentMethod: 'UPI'
         },
         trading: {
           symbol: 'NIFTY 50',
@@ -2732,6 +2826,27 @@
         }
       }
     });
+
+    let lastOrderSuccessPopupId = '';
+
+    function showOrderSuccessPopup(orderRecord) {
+      if (!orderRecord || !orderRecord.orderId || orderRecord.orderType === 'MARGIN_DEPOSIT') return;
+      if (lastOrderSuccessPopupId === orderRecord.orderId) return;
+      lastOrderSuccessPopupId = orderRecord.orderId;
+      const message = document.getElementById('orderSuccessMessage');
+      if (message) {
+        const title = orderRecord.summaryTitle || 'Your card order';
+        message.textContent = `${title} (${orderRecord.orderId}) has been approved. You can now view your order details.`;
+      }
+      const modal = document.getElementById('orderSuccessModal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeOrderSuccessPopup() {
+      const modal = document.getElementById('orderSuccessModal');
+      if (modal) modal.classList.add('hidden');
+      switchMainTab('orders');
+    }
 
     function showToast(msg) {
       const box = document.getElementById('unitedToast');
@@ -3943,7 +4058,9 @@
     function updateHeaderBadges() {
       const totalCartItems = state.cart.reduce((sum, i) => sum + i.qty, 0);
       document.getElementById('cartBadgeCount').textContent = String(totalCartItems);
-      document.getElementById('notifBadgeCount').textContent = String(state.notifications.length);
+      const notifBadge = document.getElementById('notifBadgeCount');
+      notifBadge.textContent = String(state.notifications.length);
+      notifBadge.classList.toggle('hidden', state.notifications.length === 0);
     }
 
     // ==================== STEP 3 OF 3 – PAYMENTS SCREEN & DYNAMIC QR ====================
@@ -3955,17 +4072,63 @@
       const card = VIRTUAL_CARDS.find(c => c.id === cardId) || VIRTUAL_CARDS[0];
       state.paymentContext.cardId = card.id;
       state.paymentContext.quantity = Math.max(1, Number(qty) || 1);
+      state.paymentContext.checkoutStep = 1;
+      state.paymentContext.paymentMethod = 'UPI';
       if (!state.paymentContext.country) state.paymentContext.country = 'America';
       if (!state.paymentContext.selectedUpiMethod) state.paymentContext.selectedUpiMethod = 'Google Pay';
 
       document.getElementById('payHolderCountrySelect').value = state.paymentContext.country;
       document.getElementById('utrSubmissionPanel').classList.add('hidden');
       document.getElementById('paymentUtrInput').value = '';
+      document.getElementById('paymentCardRating').value = '';
       document.getElementById('paymentUtrErrorText').classList.add('hidden');
 
       renderUpiAppsRadioList();
       refreshPaymentSummaryAndQr();
+      setCheckoutStep(1);
       openModalById('flipkartPaymentScreen');
+    }
+
+    function setCheckoutStep(step) {
+      const safeStep = Math.min(3, Math.max(1, Number(step) || 1));
+      state.paymentContext.checkoutStep = safeStep;
+      [1, 2, 3].forEach(n => {
+        const panel = document.getElementById(`checkoutStep${n}`);
+        const dot = document.getElementById(`checkoutStepDot${n}`);
+        if (panel) panel.classList.toggle('hidden', n !== safeStep);
+        if (dot) dot.className = `rounded-lg py-2 text-[10px] font-black ${n === safeStep ? 'bg-[#6D28D9] text-white' : (n < safeStep ? 'bg-purple-100 text-[#4C1D95]' : 'bg-gray-100 text-gray-500')}`;
+      });
+      const titles = {
+        1: 'Step 1 of 3 – Product Selection',
+        2: 'Step 2 of 3 – Payment Method',
+        3: 'Step 3 of 3 – Payment'
+      };
+      document.getElementById('paymentStepTitle').textContent = titles[safeStep];
+      const button = document.getElementById('flipkartYellowPayBtn');
+      button.classList.toggle('hidden', safeStep === 3);
+      button.textContent = safeStep === 1 ? 'Continue to Payment Method' : 'Continue to Payment';
+      button.onclick = safeStep === 3 ? handleYellowPayButtonClick : advanceCheckoutStep;
+      document.getElementById('flipkartPaymentScreen').scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function checkoutBackOrClose() {
+      const step = Number(state.paymentContext.checkoutStep || 1);
+      if (step > 1) setCheckoutStep(step - 1);
+      else closeFlipkartPaymentScreen();
+    }
+
+    function advanceCheckoutStep() {
+      const step = Number(state.paymentContext.checkoutStep || 1);
+      if (step === 1) setCheckoutStep(2);
+      else if (step === 2) { setCheckoutStep(3); selectCheckoutPaymentMode(state.paymentContext.paymentMode || 'upi'); }
+    }
+
+    function getPaymentTotal() {
+      const card = VIRTUAL_CARDS.find(c => c.id === state.paymentContext.cardId) || VIRTUAL_CARDS[0];
+      const qty = Math.max(1, Number(state.paymentContext.quantity) || 1);
+      const subtotal = card.price * qty;
+      const discount = qty >= 2 ? Math.round(subtotal * 0.20) : 0;
+      return Math.max(0, subtotal - discount);
     }
 
     function closeFlipkartPaymentScreen() {
@@ -4017,6 +4180,40 @@
       refreshPaymentSummaryAndQr();
     }
 
+    function selectCheckoutPaymentMode(mode) {
+      if (!['upi', 'qr', 'utr'].includes(mode)) return;
+      state.paymentContext.paymentMode = mode;
+      ['upi','qr','utr'].forEach(key => {
+        const card = document.getElementById(`paymentModeCard-${key}`);
+        const panel = document.getElementById(`paymentModePanel-${key}`);
+        const radio = document.querySelector(`input[name="unitedPaymentMode"][value="${key}"]`);
+        if (card) card.className = `flex items-center justify-between p-3 rounded-xl border-2 cursor-pointer ${mode === key ? 'border-[#6D28D9] bg-purple-50/60' : 'border-gray-200 bg-white'}`;
+        if (panel) panel.classList.toggle('hidden', mode !== key);
+        if (radio) radio.checked = mode === key;
+      });
+      // The inner form was being hidden again whenever the payment screen opened.
+      const utrPanel = document.getElementById('utrSubmissionPanel');
+      if (utrPanel) utrPanel.classList.toggle('hidden', mode !== 'utr');
+      if (mode === 'qr') refreshPaymentSummaryAndQr();
+      if (mode === 'utr') {
+        const amountLabel = document.getElementById('utrConfirmAmountText');
+        if (amountLabel) amountLabel.textContent = `₹${getPaymentTotal().toLocaleString('en-IN')}`;
+      }
+    }
+
+    function showUtrSubmission() {
+      selectCheckoutPaymentMode('utr');
+      const input = document.getElementById('paymentUtrInput');
+      if (input) input.focus();
+    }
+
+    function handleDirectUpiPayment() {
+      const totalAmount = getPaymentTotal();
+      const upiUri = buildUpiIntentUri(totalAmount);
+      showToast('Opening your UPI app. Complete payment, then choose UTR CODE to submit your UTR.');
+      window.location.href = upiUri;
+    }
+
     function buildUpiIntentUri(amountInr) {
       const amt = Number(amountInr || 600).toFixed(2);
       return `upi://pay?pa=${encodeURIComponent(MERCHANT_UPI_ID)}&pn=${encodeURIComponent(MERCHANT_PAYEE_NAME)}&am=${encodeURIComponent(amt)}&cu=INR`;
@@ -4062,7 +4259,9 @@
     function refreshPaymentSummaryAndQr() {
       const card = VIRTUAL_CARDS.find(c => c.id === state.paymentContext.cardId) || VIRTUAL_CARDS[0];
       const qty = Math.max(1, Number(state.paymentContext.quantity) || 1);
-      const totalAmount = card.price * qty;
+      const subtotal = card.price * qty;
+      const discount = qty >= 2 ? Math.round(subtotal * 0.20) : 0;
+      const totalAmount = Math.max(0, subtotal - discount);
       const upiUri = buildUpiIntentUri(totalAmount);
 
       document.getElementById('paymentContextSubtitle').textContent = `${card.name} • Qty ${qty}`;
@@ -4070,12 +4269,19 @@
       document.getElementById('payItemExpiryLine').textContent = `Expiry Date: ${card.expiry}`;
       document.getElementById('payQuantityValue').textContent = String(qty);
       document.getElementById('payBasePriceText').textContent = `₹${card.price.toLocaleString('en-IN')} × ${qty}`;
+      document.getElementById('payDiscountAmountText').textContent = `−₹${discount.toLocaleString('en-IN')}${qty >= 2 ? ' (20% OFF)' : ''}`;
       document.getElementById('payTotalAmountText').textContent = `₹${totalAmount.toLocaleString('en-IN')}`;
       document.getElementById('qrPayableAmountLabel').textContent = `₹${totalAmount.toLocaleString('en-IN')}`;
+      document.getElementById('upiPayableAmountLabel').textContent = `₹${totalAmount.toLocaleString('en-IN')}`;
       document.getElementById('utrConfirmAmountText').textContent = `₹${totalAmount.toLocaleString('en-IN')}`;
-      document.getElementById('flipkartYellowPayBtn').textContent = `Pay ₹${totalAmount.toLocaleString('en-IN')}`;
+      const checkoutStep = Number(state.paymentContext.checkoutStep || 1);
+      document.getElementById('flipkartYellowPayBtn').textContent = checkoutStep === 1
+        ? 'Continue to Payment Method'
+        : checkoutStep === 2
+          ? 'Continue to Payment'
+          : `Pay ₹${totalAmount.toLocaleString('en-IN')} via UPI`;
 
-      renderQrIntoContainer(document.getElementById('dynamicQrBox'), upiUri, 168);
+      if ((state.paymentContext.paymentMode || '') === 'qr') renderQrIntoContainer(document.getElementById('dynamicQrBox'), upiUri, 168);
     }
 
     function downloadQrFromBox(boxId, filename) {
@@ -4103,17 +4309,16 @@
     }
 
     function downloadDynamicQrCode() {
-      const card = VIRTUAL_CARDS.find(c => c.id === state.paymentContext.cardId) || VIRTUAL_CARDS[0];
-      const totalAmount = card.price * (state.paymentContext.quantity || 1);
+      const totalAmount = getPaymentTotal();
       downloadQrFromBox('dynamicQrBox', `UNITED-UPI-QR-INR-${totalAmount}.png`);
     }
 
     function handleYellowPayButtonClick() {
-      const panel = document.getElementById('utrSubmissionPanel');
-      panel.classList.remove('hidden');
-      panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      document.getElementById('paymentUtrInput').focus();
-      showToast('Complete UPI payment & enter 12-digit UTR');
+      if (Number(state.paymentContext.checkoutStep || 1) !== 3) { setCheckoutStep(3); return; }
+      if (!state.paymentContext.paymentMode) selectCheckoutPaymentMode('upi');
+      if (state.paymentContext.paymentMode === 'upi') handleDirectUpiPayment();
+      else if (state.paymentContext.paymentMode === 'qr') showToast('Scan the QR code to complete payment, then select UTR CODE.');
+      else showUtrSubmission();
     }
 
     function finalizeOrderWithUtr() {
@@ -4136,11 +4341,19 @@
         errEl.classList.remove('hidden');
         return;
       }
+      const ratingValue = Number(document.getElementById('paymentCardRating')?.value || 0);
+      if (ratingValue < 1 || ratingValue > 5) {
+        errEl.textContent = 'Please select a rating for this demo card before submitting.';
+        errEl.classList.remove('hidden');
+        return;
+      }
 
       errEl.classList.add('hidden');
       const card = VIRTUAL_CARDS.find(c => c.id === state.paymentContext.cardId) || VIRTUAL_CARDS[0];
       const qty = Math.max(1, Number(state.paymentContext.quantity) || 1);
-      const totalAmount = card.price * qty;
+      const subtotal = card.price * qty;
+      const discount = qty >= 2 ? Math.round(subtotal * 0.20) : 0;
+      const totalAmount = Math.max(0, subtotal - discount);
       const country = document.getElementById('payHolderCountrySelect').value || 'America';
       const upiMethod = state.paymentContext.selectedUpiMethod || 'Google Pay';
       const orderId = `UNT-${Math.floor(100000 + Math.random() * 900000)}`;
@@ -4166,11 +4379,16 @@
         orderType: 'CARD_ORDER',
         summaryTitle: `${card.name} (${card.limitText}) × ${qty}`,
         amount: totalAmount,
+        subtotalAmount: subtotal,
+        discountAmount: discount,
+        discountPercent: qty >= 2 ? 20 : 0,
         quantity: qty,
         country,
         upiMethod,
         payeeUpi: MERCHANT_UPI_ID,
         utrId: utrRaw,
+        cardRating: ratingValue,
+        ratedCardId: card.id,
         senderName: senderRaw || (state.user ? state.user.email : state.visitorName),
         customerName: state.user?.email ? state.user.email.split('@')[0] : (state.visitorName || 'UNITED Member'),
         customerEmail: state.user.email,
@@ -4409,10 +4627,8 @@
                       <div class="flex items-center justify-between gap-2">
                         <span class="text-white/70 text-[11px]">Card Number</span>
                         <div class="flex items-center gap-1.5">
-                          <span class="font-mono font-bold text-white">${numShown ? panDisplay : maskCardNumber(panDisplay)}</span>
-                          <button type="button" onclick="toggleCardNumberVisibility('${credKey}')" class="px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-[10px] font-extrabold text-white">
-                            ${numShown ? 'Hide' : 'Show'}
-                          </button>
+                          <span class="font-mono font-bold text-white">${(numShown || isApproved) ? panDisplay : maskCardNumber(panDisplay)}</span>
+                         
                           <button type="button" onclick="copyTextToClipboard('${panDisplay}', 'Card Number')" class="px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-[10px] font-extrabold text-white">Copy</button>
                         </div>
                       </div>
@@ -5199,15 +5415,15 @@
 
     // ==================== ACCOUNT, AUTH & NOTIFICATIONS ====================
     function openNotificationsModal() {
-      const box = document.getElementById('notificationsListBox');
-      box.innerHTML = state.notifications.map(n => `
-        <div class="p-3 rounded-2xl bg-[#F5F6FA] border border-gray-100">
-          <div class="font-extrabold text-gray-900">${n.title}</div>
-          <div class="text-[11px] text-gray-600 mt-0.5">${n.body}</div>
-          ${n.time ? `<div class="text-[9.5px] font-mono text-gray-400 mt-1">${n.time}</div>` : ''}
-        </div>
-      `).join('');
-      openModalById('notificationsModal');
+      if (!('Notification' in window)) { showToast('This browser does not support device notifications.'); return; }
+      if (Notification.permission === 'default') {
+        requestRealNotificationPermission();
+        showToast('Allow the notification permission to receive alerts on your phone.');
+      } else if (Notification.permission === 'granted') {
+        showToast('Phone notifications are enabled. Alerts appear in your device notification panel.');
+      } else {
+        showToast('Notifications are blocked. Enable them in your browser/site settings.');
+      }
     }
 
     function saveVisitorDisplayName() {
@@ -5281,26 +5497,43 @@
       }
     }
 
-    function handleCustomerAuth(mode) {
-      const email = (document.getElementById('authEmailInput').value || '').trim();
+    async function handleCustomerAuth(mode) {
+      const email = (document.getElementById('authEmailInput').value || '').trim().toLowerCase();
       const pass = (document.getElementById('authPasswordInput').value || '').trim();
-      if (!email || !email.includes('@')) {
-        showToast('Enter a valid email address');
-        return;
+      if (!/^[^\s@]+@gmail\.com$/i.test(email)) { showToast('Use a Gmail address ending in @gmail.com'); return; }
+      if (pass.length < 6) { showToast('Password must be at least 6 characters'); return; }
+      if (!fbAuth) { showToast('Firebase account service unavailable. Enable Email/Password sign-in in Firebase.'); return; }
+      try {
+        const credential = mode === 'signup'
+          ? await fbAuth.createUserWithEmailAndPassword(email, pass)
+          : await fbAuth.signInWithEmailAndPassword(email, pass);
+        if (mode === 'signup' && credential.user && credential.user.sendEmailVerification) credential.user.sendEmailVerification().catch(() => {});
+        firebaseAuthReady = true;
+        completeAuthSession(email, mode, credential.user.uid);
+      } catch (error) {
+        const messages = {
+          'auth/email-already-in-use':'This Gmail already has an account. Sign in instead.',
+          'auth/user-not-found':'No account found. Create an account first.',
+          'auth/wrong-password':'Incorrect password.',
+          'auth/invalid-credential':'Email or password is incorrect.',
+          'auth/weak-password':'Password must be at least 6 characters.',
+          'auth/operation-not-allowed':'Enable Email/Password in Firebase Console → Authentication → Sign-in method.'
+        };
+        showToast(messages[error.code] || error.message || 'Account authentication failed');
       }
-      if (pass.length < 6) {
-        showToast('Password must be at least 6 characters');
-        return;
-      }
-      completeAuthSession(email, mode);
     }
 
-    function handleForgotPassword() {
-      const email = (document.getElementById('authEmailInput').value || '').trim() || (state.user && state.user.email) || 'your email';
-      showToast(`Password reset instructions sent to ${email}`);
+    async function handleForgotPassword() {
+      const email = (document.getElementById('authEmailInput').value || '').trim().toLowerCase();
+      if (!/^[^\s@]+@gmail\.com$/i.test(email)) { showToast('Enter your Gmail address first'); return; }
+      if (!fbAuth) { showToast('Firebase account service unavailable'); return; }
+      try { await fbAuth.sendPasswordResetEmail(email); showToast(`Password reset email sent to ${email}`); }
+      catch (error) { showToast(error.message || 'Could not send reset email'); }
     }
 
     function handleCustomerLogout() {
+      if (fbAuth) fbAuth.signOut().catch(() => {});
+      firebaseAuthReady = true;
       state.user = null;
       state.pendingAction = null;
       state.trading.cashBalance = 0;
@@ -5656,6 +5889,7 @@
               `order-decision-${ord.orderId}`,
               true
             );
+            showOrderSuccessPopup(ord);
           }
         } else {
           dispatchRealSystemNotification(
@@ -5687,6 +5921,7 @@
     // ==================== INITIALIZATION ====================
     function initUnitedPlatform() {
       loadAppStorage();
+      state.notifications = [];
       applyRefreshAndDailyRotationState();
       registerInlinePushServiceWorker();
       initFirebaseRealtimeSync();
@@ -5715,10 +5950,20 @@
         renderHeroSlider();
       }, HERO_SLIDE_INTERVAL_MS);
 
-      setTimeout(requestRealNotificationPermission, 600);
       checkAndSendDailyVisitorNotifications();
       setInterval(checkAndSendDailyVisitorNotifications, 60000);
     }
+
+    document.addEventListener('click', (event) => {
+      const button = event.target && event.target.closest ? event.target.closest('button') : null;
+      if (!button || button.disabled || button.dataset.noLoading === 'true') return;
+      button.classList.add('is-loading');
+      button.setAttribute('aria-busy', 'true');
+      window.setTimeout(() => {
+        button.classList.remove('is-loading');
+        button.removeAttribute('aria-busy');
+      }, 900);
+    }, true);
 
     document.addEventListener('DOMContentLoaded', initUnitedPlatform);
   </script>
