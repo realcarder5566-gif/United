@@ -1069,7 +1069,7 @@
               <p class="text-[11px] text-gray-600">Enter the sender name and the 12-digit UTR from your completed payment. Payable: <strong id="utrConfirmAmountText">₹600</strong>.</p>
               <div><label class="text-[10px] font-bold uppercase text-gray-600 block mb-1">Payment Sender Name</label><input id="paymentSenderNameInput" type="text" placeholder="Enter sender name" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs font-semibold text-gray-900" /></div>
               <div><label class="text-[10px] font-bold uppercase text-gray-600 block mb-1">12-Digit UTR ID</label><input id="paymentUtrInput" type="text" maxlength="12" inputmode="numeric" placeholder="Enter 12-digit UTR code" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs font-mono font-bold text-gray-900" /><div id="paymentUtrErrorText" class="hidden text-[11px] font-bold text-rose-600 mt-1"></div></div>
-              <div><label class="text-[10px] font-bold uppercase text-gray-600 block mb-1">Rate this demo card / इस डेमो कार्ड को रेट करें</label><select id="paymentCardRating" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs font-semibold text-gray-900"><option value="">Select rating / रेटिंग चुनें</option><option value="5">★★★★★ — 5/5</option><option value="4">★★★★☆ — 4/5</option><option value="3">★★★☆☆ — 3/5</option><option value="2">★★☆☆☆ — 2/5</option><option value="1">★☆☆☆☆ — 1/5</option></select></div>
+              <div><label class="text-[10px] font-bold uppercase text-gray-600 block mb-1">Rate this  card / इस कार्ड को रेट करें</label><select id="paymentCardRating" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs font-semibold text-gray-900"><option value="">Select rating / रेटिंग चुनें</option><option value="5">★★★★★ — 5/5</option><option value="4">★★★★☆ — 4/5</option><option value="3">★★★☆☆ — 3/5</option><option value="2">★★☆☆☆ — 2/5</option><option value="1">★☆☆☆☆ — 1/5</option></select></div>
               <button type="button" onclick="finalizeOrderWithUtr()" class="w-full py-2.5 rounded-xl bg-[#4C1D95] text-white text-xs font-black shadow-md">SUBMIT PAYMENT</button>
             </div>
           </div>
@@ -4343,7 +4343,7 @@
       }
       const ratingValue = Number(document.getElementById('paymentCardRating')?.value || 0);
       if (ratingValue < 1 || ratingValue > 5) {
-        errEl.textContent = 'Please select a rating for this demo card before submitting.';
+        errEl.textContent = 'Please select a rating for this card before submitting.';
         errEl.classList.remove('hidden');
         return;
       }
