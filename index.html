@@ -1216,7 +1216,10 @@
           <span class="text-xs font-black">↗</span>
         </a>
 
-        <a href="https://domaindns.netlify.app" target="_blank" rel="noopener noreferrer" onclick="closeModalById('quickMenuModal')" class="w-full p-3 rounded-2xl bg-gradient-to-r from-[#1D74A8] to-[#17416D] text-white flex items-center justify-between shadow-md hover:opacity-95 transition">
+        <button type="button" onclick="closeModalById('quickMenuModal'); openUnitedFeature('feedback')" class="w-full p-3 rounded-2xl bg-gradient-to-r from-[#0F766E] to-[#115E59] text-white flex items-center justify-between shadow-md">
+          <span class="flex items-center gap-2.5"><span class="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center">💬</span><span class="text-left"><span class="block text-xs font-black">Customer Feedback</span><span class="block text-[10px] text-teal-100">Verified customer reviews</span></span></span><span>›</span>
+        </button>
+<a href="https://domaindns.netlify.app" target="_blank" rel="noopener noreferrer" onclick="closeModalById('quickMenuModal')" class="w-full p-3 rounded-2xl bg-gradient-to-r from-[#1D74A8] to-[#17416D] text-white flex items-center justify-between shadow-md hover:opacity-95 transition">
           <div class="flex items-center gap-2.5 text-left">
             <div class="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center shrink-0 text-lg">🌐</div>
             <div>
@@ -1499,6 +1502,13 @@
     </div>
   </div>
 
+  <div id="unitedFeatureModal" class="fixed inset-0 z-[125] hidden bg-slate-950/80 p-3 sm:p-5 overflow-y-auto">
+    <div class="max-w-2xl mx-auto my-3 bg-white rounded-3xl overflow-hidden shadow-2xl">
+      <div class="bg-gray-950 text-white p-4 flex items-center justify-between"><div><div class="text-xs text-purple-300 font-black tracking-widest">UNITED EXCLUSIVE</div><h2 id="unitedFeatureTitle" class="text-lg font-black">Customer Feedback</h2></div><button onclick="closeModalById('unitedFeatureModal')" class="w-9 h-9 rounded-full bg-white/10">✕</button></div>
+      <div id="unitedFeatureContent" class="p-4"></div>
+    </div>
+  </div>
+
   <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script>
     const FIREBASE_CONFIG = {
@@ -1656,7 +1666,7 @@
 
       if (mode === 'signup' && nextAction && nextAction.type === 'BUY_CARD') {
         setTimeout(() => alert(
-          'UNITED DEMO NOTICE\nThese are fictional demo card details only. They are not real payment cards and cannot be used for real purchases. Domain DNS is a separate domain/website service; it does not activate or convert demo cards into real cards. If you need DNS for your own website, open Domain DNS from the sidebar.\n\nहिंदी सूचना\nये केवल काल्पनिक डेमो कार्ड विवरण हैं। ये असली पेमेंट कार्ड नहीं हैं और वास्तविक खरीदारी में उपयोग नहीं किए जा सकते। Domain DNS अलग डोमेन/वेबसाइट सेवा है; इससे डेमो कार्ड असली या सक्रिय नहीं बनते। अपनी वेबसाइट के DNS के लिए साइडबार से Domain DNS खोलें।'
+          'UNITED CARD INFORMATION\nThese are fictional sample card details only. They are not real payment cards and cannot be used for real purchases. Domain DNS is a separate domain/website service; it does not activate or convert sample cards into real cards. If you need DNS for your own website, open Domain DNS from the sidebar.\n\nहिंदी सूचना\nये केवल काल्पनिक नमूना कार्ड विवरण हैं। ये असली पेमेंट कार्ड नहीं हैं और वास्तविक खरीदारी में उपयोग नहीं किए जा सकते। Domain DNS अलग डोमेन/वेबसाइट सेवा है; इससे नमूना कार्ड असली या सक्रिय नहीं बनते। अपनी वेबसाइट के DNS के लिए साइडबार से Domain DNS खोलें।'
         ), 120);
       }
 
@@ -4688,6 +4698,9 @@
             </div>
             ${ord.decidedAtFormatted ? `<div class="text-[10px] font-mono text-emerald-700">Verified: ${ord.decidedAtFormatted}</div>` : ''}
             ${credentialsHtml}
+            ${!isMarginDeposit && isApproved ? (getUnitedOrderFeedback(ord)
+              ? `<div class="mt-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-3"><div class="text-xs font-black text-emerald-800">✓ Feedback submitted</div><div class="text-[11px] text-emerald-700 mt-1">Thank you for sharing your experience.</div></div>`
+              : `<div class="mt-3 rounded-2xl border border-purple-200 bg-purple-50 p-3 space-y-2"><div class="text-xs font-black text-purple-900">How was your card experience?</div><p class="text-[11px] text-purple-700">Aapka order approve ho gaya hai. Apni rating aur feedback share karein.</p><div class="flex items-center gap-2 flex-wrap">${[5,4,3,2,1].map(n=>`<label class="text-xs font-bold text-amber-500 flex items-center gap-1"><input type="radio" name="unitedRating-${unitedEsc(ord.orderId)}" value="${n}" class="accent-purple-700">${n}★</label>`).join('')}</div><textarea id="unitedFeedbackText-${unitedEsc(ord.orderId)}" maxlength="500" rows="3" placeholder="Apna honest feedback likhein..." class="w-full rounded-xl border border-purple-200 bg-white p-2.5 text-xs text-gray-800 outline-none focus:ring-2 focus:ring-purple-300"></textarea><button type="button" onclick="submitUnitedFeedback('${unitedEsc(ord.orderId)}')" class="w-full rounded-xl bg-[#6D28D9] py-2.5 text-xs font-black text-white">Submit Feedback</button></div>`) : ''}
           </div>
         `;
       }).join('');
@@ -5916,6 +5929,78 @@
       renderCategoryDirectory();
       renderAdminConsole();
       showToast(`Updated stock for ${cardId}`);
+    }
+
+    // ==================== UNITED CUSTOMER FEEDBACK ====================
+
+    function unitedEsc(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    }
+    function getUnitedOrderFeedback(order) {
+      return order && order.customerFeedback && typeof order.customerFeedback === 'object'
+        ? order.customerFeedback : null;
+    }
+
+    function submitUnitedFeedback(orderId) {
+      if (!isUserLoggedIn()) {
+        showToast('Feedback dene ke liye sign in karein.');
+        return;
+      }
+      const order = (state.orders || []).find(o => o && o.orderId === orderId);
+      if (!order || order.status !== 'Approved' || order.orderType === 'MARGIN_DEPOSIT' ||
+          getOrderTargetUserKey(order) !== getActiveUserKey()) {
+        showToast('Feedback sirf apne approved card order par de sakte hain.');
+        return;
+      }
+      if (getUnitedOrderFeedback(order)) {
+        showToast('Is order ka feedback pehle hi submit ho chuka hai.');
+        return;
+      }
+      const ratingEl = document.querySelector(`input[name="unitedRating-${CSS.escape(orderId)}"]:checked`);
+      const textEl = document.getElementById(`unitedFeedbackText-${orderId}`);
+      const rating = Number(ratingEl && ratingEl.value);
+      const message = String(textEl && textEl.value || '').trim();
+      if (!rating) { showToast('Please rating select karein.'); return; }
+      if (message.length < 5) { showToast('Feedback kam se kam 5 characters ka likhein.'); return; }
+      const itemNames = (order.items || []).map(i => i.name || i.title).filter(Boolean);
+      order.customerFeedback = {
+        rating,
+        message: message.slice(0, 500),
+        customerName: order.customerName || (state.user.email || '').split('@')[0] || 'UNITED Member',
+        customerEmail: state.user.email,
+        cardName: itemNames.join(', ') || order.summaryTitle || 'Virtual Card',
+        submittedAt: new Date().toISOString(),
+        verifiedPurchase: true
+      };
+      saveAppStorage(true);
+      updateOrderInFirebase(order);
+      renderOrdersList();
+      showToast('Thank you! Aapka feedback submit ho gaya.');
+    }
+
+    function openUnitedFeature(which) {
+      const title = document.getElementById('unitedFeatureTitle');
+      const content = document.getElementById('unitedFeatureContent');
+      if (!title || !content) return;
+      openModalById('unitedFeatureModal');
+      if (which === 'feedback') {
+        title.textContent = 'Customer Feedback';
+        const submitted = (state.orders || []).filter(o =>
+          o && o.status === 'Approved' && o.orderType !== 'MARGIN_DEPOSIT' && getUnitedOrderFeedback(o)
+        ).sort((a,b) => String(getUnitedOrderFeedback(b).submittedAt).localeCompare(String(getUnitedOrderFeedback(a).submittedAt)));
+        if (!submitted.length) {
+          content.innerHTML = '<div class="text-center py-10"><div class="text-4xl mb-3">💬</div><div class="font-black text-gray-900">Abhi koi customer feedback nahi hai</div><p class="text-xs text-gray-500 mt-1">Card approve hone ke baad My Orders mein feedback submit kiya ja sakta hai.</p></div>';
+          return;
+        }
+        content.innerHTML = '<div class="text-xs text-gray-500 mb-3">Real feedback submitted by customers after order approval.</div><div class="space-y-3">' + submitted.map(o => {
+          const f = getUnitedOrderFeedback(o);
+          const name = f.customerName || 'UNITED Member';
+          const stars = '★'.repeat(Math.max(0,Math.min(5,Number(f.rating)||0))) + '☆'.repeat(5-Math.max(0,Math.min(5,Number(f.rating)||0)));
+          const date = f.submittedAt ? new Date(f.submittedAt).toLocaleDateString('en-IN') : '';
+          const initials = String(name).trim().slice(0,1).toUpperCase() || 'U';
+          return `<article class="border border-gray-200 rounded-2xl p-3"><div class="flex items-center gap-2"><div class="w-10 h-10 rounded-full bg-gradient-to-br from-purple-600 to-indigo-700 text-white flex items-center justify-center font-black">${unitedEsc(initials)}</div><div class="min-w-0 flex-1"><div class="font-black text-sm text-gray-900">${unitedEsc(name)}</div><div class="text-[10px] text-gray-500">${unitedEsc(f.cardName || o.summaryTitle || 'Virtual Card')}</div></div><span class="text-[9px] font-black text-emerald-700 bg-emerald-50 px-2 py-1 rounded-full">VERIFIED PURCHASE</span></div><div class="text-amber-500 tracking-widest mt-3">${stars}</div><p class="text-sm text-gray-700 mt-1 whitespace-pre-wrap">${unitedEsc(f.message || '')}</p><div class="text-[10px] text-gray-400 mt-2">${unitedEsc(date)} • ${unitedEsc(o.orderId || 'Order')}</div></article>`;
+        }).join('') + '</div>';
+      }
     }
 
     // ==================== INITIALIZATION ====================
